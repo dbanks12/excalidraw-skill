@@ -1,6 +1,6 @@
 ---
 name: excalidraw-skill
-description: Excalidraw diagrams that explain code, code changes, designs, and concepts, drawn on a live canvas. Use when an agent needs to (1) draw or lay out a diagram, (2) refine one by rendering and critiquing its own work, (3) export/import .excalidraw files or PNG/SVG images, (4) save/restore canvas snapshots, (5) convert Mermaid to Excalidraw, or (6) perform element-level CRUD, alignment, grouping, or locking. Drives the mcp-excalidraw-server CLI, which auto-starts the canvas server; MCP tools and a REST API are equivalent alternatives.
+description: Excalidraw diagrams that explain code, code changes, designs, and concepts. Use whenever an agent draws a diagram, including one inside an HTML page, Artifact, holocron, or PR description, and whenever the user says "excalidraw" or "sketch". Also use to (1) refine a diagram by rendering and critiquing it, (2) export/import .excalidraw files or PNG/SVG images, (3) save/restore canvas snapshots, (4) convert Mermaid to Excalidraw, or (5) perform element-level CRUD, alignment, grouping, or locking. Drives the mcp-excalidraw-server CLI, which auto-starts the canvas server; MCP tools and a REST API are equivalent alternatives.
 ---
 
 # Excalidraw diagrams
@@ -154,6 +154,37 @@ Draw the change inside its unchanged neighbors, in one layout. Set `change` on n
 | `context` | gray stroke, no fill |
 
 Put the file path in `sub` on changed nodes, or in the zone title when every node shares one file. Put the one-sentence claim in the title. Keep detail that exists only in the lines (a condition, an off-by-one, a regex) in the diff.
+
+## 7. Put a diagram on an HTML page
+
+For a diagram inside an HTML page, such as an Artifact or a holocron, draw it with `place.py` and embed the rendered SVG. The SVG carries the hand font, so it looks the same on every host.
+
+1. Write one `place.py` scene file for each diagram, in a scratch directory.
+2. Draw, lint, and render it:
+
+   ```bash
+   python3 <skill>/scripts/page_diagram.py draw <scene.py>
+   ```
+
+   It writes `<scene>.excalidraw`, `<scene>.png`, and `<scene>.svg`, and prints the lint problems. Fix each FAIL, then critique the PNG as section 5 says.
+3. On the page, put a marker where the diagram goes: `<figure class="diagram"><div>{{NAME}}</div><figcaption>the claim</figcaption></figure>`.
+4. Embed the SVG:
+
+   ```bash
+   python3 <skill>/scripts/page_diagram.py embed <page.html> NAME <scene.svg> --label "<the claim>"
+   ```
+
+   The page keeps one copy of the hand font, however many diagrams it holds.
+5. Show each diagram on white paper in both themes, and invert it in the dark theme. The colors keep their meaning:
+
+   ```css
+   figure.diagram > div { overflow-x: auto; background: #fff; padding: 14px; }
+   figure.diagram svg { display: block; width: 100%; height: auto; }
+   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) figure.diagram > div { filter: invert(.92) hue-rotate(180deg); } }
+   :root[data-theme="dark"] figure.diagram > div { filter: invert(.92) hue-rotate(180deg); }
+   ```
+
+Done when: lint passes, and the page holds each SVG and one `sketch-font` style.
 
 ## Canvas gotchas
 
